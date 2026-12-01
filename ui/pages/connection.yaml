@@ -1,0 +1,38 @@
+{
+  "page_id": "connection",
+  "title": "Connection",
+  "description": "Connect your real FreeAgent company. Flow Steward keeps the authorization, renews it and never shows it again.",
+  "project_scoped": true,
+  "components": [
+    {
+      "component_id": "freeagent_company_connections",
+      "type": "connection_form",
+      "title": "FreeAgent company",
+      "description": "Connect your real FreeAgent company. Flow Steward keeps the authorization, renews it and never shows it again.",
+      "data": {
+        "oauth_provider_id": "freeagent_oauth",
+        "connection_type": "freeagent_company",
+        "oauth_intent": "company_connect",
+        "test_action": "verify_company"
+      }
+    },
+    {
+      "component_id": "freeagent_company_when",
+      "type": "markdown",
+      "title": "When to use it",
+      "body": "For your real books at api.freeagent.com. Save the OAuth identifier and secret of your app under **FreeAgent** on the **FreeAgent setup** tab first, then press **Connect** and approve access in FreeAgent."
+    },
+    {
+      "component_id": "freeagent_company_again",
+      "type": "markdown",
+      "title": "Connect again",
+      "body": "Press **Connect** again when the authorization was withdrawn in FreeAgent or expired. Sign in on FreeAgent's page with the same user and approve access."
+    },
+    {
+      "component_id": "freeagent_company_help",
+      "type": "markdown",
+      "title": "If it fails",
+      "body": "- **redirect_uri** error on FreeAgent's page — add the OAuth Redirect URI shown on the **FreeAgent setup** tab to your app at dev.freeagent.com (My Apps), exactly as shown.\n- **The email and password you entered were incorrect** — the account belongs to the other environment: sandbox accounts sign in only through the sandbox connection, real FreeAgent accounts only through the production one.\n- **invalid_client** — the OAuth identifier or secret on the **FreeAgent setup** tab is wrong; copy both again from dev.freeagent.com.\n- **The company check fails after Approve** — finish the company's setup steps in the FreeAgent web app, then press **Connect** again."
+    }
+  ]
+}

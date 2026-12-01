@@ -5,6 +5,12 @@
       "ref": "pages/setup-guide.yaml"
     },
     {
+      "ref": "pages/connection.yaml"
+    },
+    {
+      "ref": "pages/sandbox-connection.yaml"
+    },
+    {
       "ref": "pages/support.yaml"
     }
   ]

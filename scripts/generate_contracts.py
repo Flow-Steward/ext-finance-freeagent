@@ -24,7 +24,7 @@ from freeagent.catalog import (  # noqa: E402
 from freeagent.validation import ATTACHMENT_TYPES  # noqa: E402
 
 EXTENSION_ID = "flowsteward.freeagent"
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 # Flow Steward extension host contract both the manifest and the descriptor declare.
 HOST_CONTRACT_VERSION = "extension_host_v2"
 DISPLAY_NAME = "FreeAgent"
@@ -40,6 +40,48 @@ CONNECTION_TYPES = {
         "freeagent_sandbox_oauth",
         "FreeAgent sandbox company",
         "api.sandbox.freeagent.com",
+    ),
+}
+#: The one authorization intent each provider declares; a connection page names it.
+CONNECT_INTENT = "company_connect"
+#: Read back after Approve and run by Test connection.
+VERIFY_ACTION = "verify_company"
+CONNECT_AGAIN = (
+    "Press **Connect** again when the authorization was withdrawn in FreeAgent or expired. "
+    "Sign in on FreeAgent's page with the same user and approve access."
+)
+CONNECTION_HELP = (
+    "- **redirect_uri** error on FreeAgent's page — add the OAuth Redirect URI shown on the "
+    "**FreeAgent setup** tab to your app at dev.freeagent.com (My Apps), exactly as shown.\n"
+    "- **The email and password you entered were incorrect** — the account belongs to the "
+    "other environment: sandbox accounts sign in only through the sandbox connection, real "
+    "FreeAgent accounts only through the production one.\n"
+    "- **invalid_client** — the OAuth identifier or secret on the **FreeAgent setup** tab is "
+    "wrong; copy both again from dev.freeagent.com.\n"
+    "- **The company check fails after Approve** — finish the company's setup steps in the "
+    "FreeAgent web app, then press **Connect** again."
+)
+#: One connection page per connection type: page id -> (connection type, title, what it is).
+CONNECTION_PAGES = {
+    "connection": (
+        "freeagent_company",
+        "Connection",
+        "Connect your real FreeAgent company. Flow Steward keeps the authorization, renews it "
+        "and never shows it again.",
+        "For your real books at api.freeagent.com. Save the OAuth identifier and secret of "
+        "your app under **FreeAgent** on the **FreeAgent setup** tab first, then press "
+        "**Connect** and approve access in FreeAgent.",
+    ),
+    "sandbox-connection": (
+        "freeagent_sandbox_company",
+        "Sandbox connection",
+        "Connect a FreeAgent sandbox company for testing. Flow Steward keeps the "
+        "authorization, renews it and never shows it again.",
+        "For a free test company at api.sandbox.freeagent.com "
+        "(https://signup.sandbox.freeagent.com/signup); nothing touches real books. Save the "
+        "OAuth identifier and secret of your app under **FreeAgent sandbox** on the "
+        "**FreeAgent setup** tab first, then press **Connect** and sign in with the sandbox "
+        "company's email and password.",
     ),
 }
 ERRORS = [
@@ -378,8 +420,8 @@ def provider(provider_id: str, sandbox: bool) -> dict[str, Any]:
             "client_auth_method": "client_secret_basic",
         },
         "callback_id": "oauth_authorization",
-        "authorization_intents": [{"intent_id": "company_connect", "static_parameters": {}}],
-        "post_connect_action_id": "verify_company",
+        "authorization_intents": [{"intent_id": CONNECT_INTENT, "static_parameters": {}}],
+        "post_connect_action_id": VERIFY_ACTION,
     }
 
 
@@ -607,7 +649,11 @@ dump(
     "ui/ui_manifest.yaml",
     {
         "version": "1",
-        "pages": [{"ref": "pages/setup-guide.yaml"}, {"ref": "pages/support.yaml"}],
+        "pages": [
+            {"ref": "pages/setup-guide.yaml"},
+            *[{"ref": f"pages/{page_id}.yaml"} for page_id in CONNECTION_PAGES],
+            {"ref": "pages/support.yaml"},
+        ],
     },
 )
 dump(
@@ -649,5 +695,48 @@ dump(
         ],
     },
 )
+for page_id, (type_id, title, description, when) in CONNECTION_PAGES.items():
+    provider_id, display, _host = CONNECTION_TYPES[type_id]
+    dump(
+        f"ui/pages/{page_id}.yaml",
+        {
+            "page_id": page_id,
+            "title": title,
+            "description": description,
+            "project_scoped": True,
+            "components": [
+                {
+                    "component_id": f"{type_id}_connections",
+                    "type": "connection_form",
+                    "title": display,
+                    "description": description,
+                    "data": {
+                        "oauth_provider_id": provider_id,
+                        "connection_type": type_id,
+                        "oauth_intent": CONNECT_INTENT,
+                        "test_action": VERIFY_ACTION,
+                    },
+                },
+                {
+                    "component_id": f"{type_id}_when",
+                    "type": "markdown",
+                    "title": "When to use it",
+                    "body": when,
+                },
+                {
+                    "component_id": f"{type_id}_again",
+                    "type": "markdown",
+                    "title": "Connect again",
+                    "body": CONNECT_AGAIN,
+                },
+                {
+                    "component_id": f"{type_id}_help",
+                    "type": "markdown",
+                    "title": "If it fails",
+                    "body": CONNECTION_HELP,
+                },
+            ],
+        },
+    )
 dump("artifacts/skills/freeagent_accounting_workflows.yaml", skill)
 print(len(OPERATIONS_LIST), "operations,", len(effects), "with external effects")

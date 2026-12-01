@@ -20,6 +20,8 @@ GENERATED = [
     "ui/actions/actions.yaml",
     "ui/ui_manifest.yaml",
     "ui/pages/setup-guide.yaml",
+    "ui/pages/connection.yaml",
+    "ui/pages/sandbox-connection.yaml",
     "ui/pages/support.yaml",
     "artifacts/skills/freeagent_accounting_workflows.yaml",
 ]
