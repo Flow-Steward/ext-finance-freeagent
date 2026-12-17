@@ -34,6 +34,9 @@ ATTACHMENT_TYPES = frozenset(
 CONFIG_KEYS = frozenset(
     {"allow_create", "allow_update", "allow_delete", "allow_email", "request_timeout_seconds"}
 )
+# Flow Steward adds the connection's OAuth status to its settings under this key. The
+# extension does not use it, so it is accepted and dropped.
+HOST_OAUTH_KEY = "oauth"
 ANY_FREEAGENT_API = re.compile(r"https?://api(?:\.sandbox)?\.freeagent\.com(?:[/:?#]|$)", re.I)
 
 
@@ -176,9 +179,9 @@ def connection_values(connection: dict[str, Any]) -> tuple[dict[str, Any], str, 
         raw = connection.get("config", {})
         secrets = connection.get("secrets", {})
         require(isinstance(raw, dict) and isinstance(secrets, dict), "Invalid connection.")
-        require(set(raw) <= CONFIG_KEYS, "Unknown connection configuration.")
+        require(set(raw) <= CONFIG_KEYS | {HOST_OAUTH_KEY}, "Unknown connection configuration.")
         require(set(secrets) == {"access_token"}, "Only a host-injected access token is accepted.")
-        config = dict(raw)
+        config = {key: value for key, value in raw.items() if key != HOST_OAUTH_KEY}
         config["environment"] = environment
         config["request_timeout_seconds"] = integer(
             config.get("request_timeout_seconds", 30), 5, 60

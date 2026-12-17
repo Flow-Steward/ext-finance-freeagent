@@ -24,7 +24,7 @@ from freeagent.catalog import (  # noqa: E402
 from freeagent.validation import ATTACHMENT_TYPES  # noqa: E402
 
 EXTENSION_ID = "flowsteward.freeagent"
-VERSION = "0.1.3"
+VERSION = "0.1.4"
 # Flow Steward extension host contract both the manifest and the descriptor declare.
 HOST_CONTRACT_VERSION = "extension_host_v2"
 DISPLAY_NAME = "FreeAgent"

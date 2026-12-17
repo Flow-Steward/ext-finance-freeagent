@@ -48,15 +48,16 @@ def handle(payload: dict[str, Any]) -> dict[str, Any]:
     try:
         bounded_json(payload, 8 * 1024 * 1024)
         context = runtime_context_from_payload(payload)
+        action = payload.get("action")
+        name = action.get("action_id") if isinstance(action, dict) else None
         require(
-            context.account_id and context.project_id,
+            all(_scope_ids(payload, context.account_id, context.project_id, name)),
             "An account and project are required.",
             "invalid_connection",
         )
         require(payload.get("mode") == "action", "An action envelope is required.")
         raw_context = payload["runtime_context"]
         require(type(raw_context.get("test_mode", False)) is bool, "test_mode must be boolean.")
-        action = payload.get("action")
         if not isinstance(action, dict):
             raise Failure("invalid_payload", "Invalid action.")
         name = text(action.get("action_id"), 128, "action_id")
@@ -67,6 +68,8 @@ def handle(payload: dict[str, Any]) -> dict[str, Any]:
             isinstance(args, dict) and isinstance(target, dict), "Invalid action input or target."
         )
         connection = target.get("connection", {})
+        if name == VERIFY_ACTION:
+            connection = _post_connect_connection(action, connection)
         require(
             isinstance(connection, dict) and connection.get("connection_type") in CONNECTION_TYPES,
             "Select a FreeAgent connection.",
@@ -132,6 +135,45 @@ def handle(payload: dict[str, Any]) -> dict[str, Any]:
             "definitely_no_external_effect": not unknown,
             "external_effect_status": "timeout_unknown" if unknown else "not_applied",
         }
+
+
+def _scope_ids(payload: dict[str, Any], account: str, project: str, name: Any) -> tuple[str, str]:
+    """The account and project of the call.
+
+    Workflow steps and pages carry them in the runtime context. Flow Steward's check right
+    after a company is authorized carries them only in the host scope it writes itself.
+    """
+    if name != VERIFY_ACTION or (account and project):
+        return account, project
+    host = payload.get("host")
+    scope = host.get("scope") if isinstance(host, dict) else None
+    if not isinstance(scope, dict):
+        return account, project
+    values = scope.get("account_id"), scope.get("project_id")
+    if not all(isinstance(value, str) and value for value in values):
+        return account, project
+    return str(values[0]), str(values[1])
+
+
+def _post_connect_connection(action: dict[str, Any], connection: Any) -> Any:
+    """The connection to verify, with its type.
+
+    Right after authorization Flow Steward names the connection type in the action context,
+    not in the target. A type or connection id given in both places must agree.
+    """
+    if not isinstance(connection, dict):
+        return connection
+    given = action.get("context")
+    given = given if isinstance(given, dict) else {}
+    for key in ("connection_type", "connection_id"):
+        require(
+            key not in given or key not in connection or given[key] == connection[key],
+            "Select a FreeAgent connection.",
+            "invalid_connection",
+        )
+    if "connection_type" in connection or "connection_type" not in given:
+        return connection
+    return {**connection, "connection_type": given["connection_type"]}
 
 
 def _verify(transport: Transport, environment: str) -> dict[str, Any]:
