@@ -1,7 +1,11 @@
-# FreeAgent 0.1.3
+# FreeAgent 0.1.4
 
-- New **Connection** and **Sandbox connection** tabs: connect a real or a sandbox FreeAgent company with the **Connect** button, and check it with **Test connection**.
-- OAuth configurations saved with 0.1.2 are kept and used by the new tabs.
-- A test checks that every connection type can be connected from the extension's pages.
+- Operations now work on a connected company. 0.1.3 refused every operation with
+  "Invalid FreeAgent connection configuration or access token", because Flow Steward adds the
+  connection's OAuth status to its settings.
+- The check right after **Connect** now confirms the company. 0.1.3 could not read the
+  connection type and the project from that check, so a new connection was saved as needing
+  attention instead of showing the company's name.
+- Tests replay both calls as Flow Steward sends them.
 
-No change to operations or settings: existing workflows keep working.
+No change to operations, settings or pages. A company connected with 0.1.3 needs no new authorization; check it with **Test connection** on its tab.
